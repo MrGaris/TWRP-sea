@@ -11,3 +11,5 @@ out/
 # Extracted proprietary stock vendor ramdisk (never commit)
 device/xiaomi/sea/prebuilt/vendor_ramdisk_stock/
 device/xiaomi/sea/prebuilt/vendor_boot_stock_dtb.img
+device/xiaomi/sea/prebuilt/vendor_boot_cmdline.mk
+device/xiaomi/sea/prebuilt/vendor_boot_cmdline.txt
