@@ -1,0 +1,18 @@
+# TWRP partition metadata for Redmi Note 12S (sea).
+# Keep sensitive calibration partitions backup-only; do not expose wipe actions.
+
+/boot          emmc   /dev/block/by-name/boot          flags=display="Boot";backup=1;flashimg=1;slotselect
+/vendor_boot   emmc   /dev/block/by-name/vendor_boot   flags=display="Vendor Boot";backup=1;flashimg=1
+/dtbo          emmc   /dev/block/by-name/dtbo          flags=display="DTBO";backup=1;flashimg=1
+/vbmeta        emmc   /dev/block/by-name/vbmeta        flags=display="VBMeta";backup=1;flashimg=1
+/vbmeta_system emmc   /dev/block/by-name/vbmeta_system flags=display="VBMeta System";backup=1;flashimg=1
+/vbmeta_vendor emmc   /dev/block/by-name/vbmeta_vendor flags=display="VBMeta Vendor";backup=1;flashimg=1
+/cache         ext4   /dev/block/by-name/rescue        flags=display="Cache";wipeingui
+
+/persist      emmc   /dev/block/by-name/persist  flags=display="Persist";backup=1
+/protect_f    emmc   /dev/block/by-name/protect1 flags=display="Protect F";backup=1
+/protect_s    emmc   /dev/block/by-name/protect2 flags=display="Protect S";backup=1
+/nvdata       emmc   /dev/block/by-name/nvdata   flags=display="NVData";backup=1
+/nvcfg        emmc   /dev/block/by-name/nvcfg    flags=display="NVCFG";backup=1
+/nvram        emmc   /dev/block/by-name/nvram    flags=display="NVRAM";backup=1
+/persistent   emmc   /dev/block/by-name/frp     flags=display="FRP";backup=1
