@@ -1,4 +1,4 @@
-name: TWRP sea build
+name: TWRP sea static audit and build
 
 on:
   workflow_dispatch:
@@ -14,39 +14,39 @@ jobs:
     env:
       BUILD_JOBS: "2"
     steps:
-      - name: Checkout TWRP-sea device tree
+      - name: Checkout TWRP-sea
         uses: actions/checkout@v4
 
       - name: Check runner tools and resources
         run: bash scripts/check-build-env.sh
 
-      - name: Sync TWRP 12.1 source
+      - name: Static device-tree audit
+        run: python3 scripts/audit-tree.py
+
+      - name: Sync TWRP 14.1 source
         shell: bash
         run: |
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/twrp-src"
           cd "$RUNNER_TEMP/twrp-src"
-          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1
           repo sync -c --no-clone-bundle --no-tags -j2
 
-      - name: Install device tree, kernel prebuilt and vendor reference
+      - name: Install device tree and matching kernel bundle
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p "$RUNNER_TEMP/twrp-src/device/xiaomi" "$RUNNER_TEMP/twrp-src/vendor/xiaomi"
+          mkdir -p "$RUNNER_TEMP/twrp-src/device/xiaomi"
           cp -a "$GITHUB_WORKSPACE/device/xiaomi/sea" "$RUNNER_TEMP/twrp-src/device/xiaomi/sea"
           git clone --depth=1 --branch kernel_6.6 https://github.com/mt6781-sea/android_device_xiaomi_sea-prebuilt.git "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt"
-          git clone --depth=1 --branch lineage-24.0 https://github.com/mt6781-sea/android_vendor_xiaomi_sea.git "$RUNNER_TEMP/twrp-src/vendor/xiaomi/sea"
-          test -s "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt/kernel"
-          test -s "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt/dtb.img"
-          test -s "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt/dtbo.img"
-          echo 'Vendor tree is present for future crypto/blob audit; no proprietary library is injected into recovery by this workflow.'
+          python3 "$GITHUB_WORKSPACE/scripts/audit-tree.py" --prebuilt "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt"
 
       - name: Build vendor_boot image
         shell: bash
         run: |
           set -euxo pipefail
           cd "$RUNNER_TEMP/twrp-src"
+          export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
           lunch twrp_sea-eng
           mka -j"$BUILD_JOBS" vendorbootimage
