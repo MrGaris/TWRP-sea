@@ -33,6 +33,15 @@ if ! grep -q "vendor boot image header version: 3" "$TMP/info.txt"; then
   exit 3
 fi
 
+# Confirm the vendor command line matches the current sea device-tree baseline.
+CMDLINE="$(sed -n 's/^vendor command line args: //p' "$TMP/info.txt")"
+for token in "bootopt=64S3,32N2,64N2" "rcu_nocbs=all" "rcutree.enable_rcu_lazy" "log_buf_len=1024K" "sysctl.kernel.sched_pelt_multiplier=2" "androidboot.serialconsole=0"; do
+  case " $CMDLINE " in
+    *" $token "*) ;;
+    *) echo "STOP: stock vendor command line is missing expected token: $token" >&2; exit 3 ;;
+  esac
+done
+
 RAMDISK="$TMP/unpacked/vendor_ramdisk"
 [[ -s "$RAMDISK" ]] || { echo "unpack_bootimg did not produce vendor_ramdisk." >&2; exit 3; }
 
@@ -53,10 +62,17 @@ mkdir -p "$OUT"
 find "$OUT" -type f -name '*.ko' -delete
 find "$OUT" -type f \( -name 'modules.load*' -o -name 'modules.dep*' -o -name 'modules.alias' -o -name 'modules.softdep' \) -delete
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+EXPECTED_FSTAB="$SCRIPT_DIR/../device/xiaomi/sea/recovery/root/first_stage_ramdisk/fstab.mt6781"
 if [[ ! -s "$OUT/first_stage_ramdisk/fstab.mt6781" ]]; then
   echo "STOP: expected first_stage_ramdisk/fstab.mt6781 was not found in stock vendor ramdisk." >&2
   echo "Inspect the extracted tree before proceeding; do not build with an incomplete vendor ramdisk." >&2
   exit 4
+fi
+if ! cmp -s "$OUT/first_stage_ramdisk/fstab.mt6781" "$EXPECTED_FSTAB"; then
+  echo "STOP: stock vendor ramdisk fstab differs from the pinned Android 15 device-tree fstab." >&2
+  diff -u "$EXPECTED_FSTAB" "$OUT/first_stage_ramdisk/fstab.mt6781" || true
+  exit 5
 fi
 
 echo
