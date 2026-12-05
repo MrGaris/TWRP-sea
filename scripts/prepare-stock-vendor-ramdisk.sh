@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 3 ]]; then
-  echo "Usage: $0 <stock-vendor_boot.img> <unpack_bootimg.py> <output-dir>" >&2
+if [[ $# -ne 4 ]]; then
+  echo "Usage: $0 <stock-vendor_boot.img> <unpack_bootimg.py> <output-dir> <stock-dtbo.img>" >&2
   exit 2
 fi
 
 IMAGE="$(realpath "$1")"
 UNPACK="$(realpath "$2")"
 OUT="$3"
+STOCK_DTBO="$(realpath "$4")"
 
 [[ -s "$IMAGE" ]] || { echo "Stock vendor_boot image is missing or empty." >&2; exit 2; }
 IMAGE_SIZE="$(stat -c %s "$IMAGE")"
 if (( IMAGE_SIZE > 67108864 )); then echo "STOP: stock vendor_boot exceeds the 64 MiB partition size." >&2; exit 3; fi
 [[ -s "$UNPACK" ]] || { echo "unpack_bootimg.py is missing." >&2; exit 2; }
+[[ -s "$STOCK_DTBO" ]] || { echo "Stock dtbo.img is missing or empty." >&2; exit 2; }
+DTBO_SIZE="$(stat -c %s "$STOCK_DTBO")"
+if (( DTBO_SIZE != 8388608 )); then echo "STOP: stock dtbo.img is not exactly 8 MiB." >&2; exit 3; fi
 command -v python3 >/dev/null
 command -v lz4 >/dev/null
 command -v cpio >/dev/null
@@ -60,6 +64,7 @@ fi
 [[ -s "$TMP/unpacked/dtb" ]] || { echo "STOP: stock vendor_boot DTB is missing." >&2; exit 3; }
 mkdir -p "$(dirname "$OUT")"
 cp "$TMP/unpacked/dtb" "$(dirname "$OUT")/vendor_boot_stock_dtb.img"
+cp "$STOCK_DTBO" "$(dirname "$OUT")/stock_dtbo.img"
 
 RAMDISK="$TMP/unpacked/vendor_ramdisk"
 [[ -s "$RAMDISK" ]] || { echo "unpack_bootimg did not produce vendor_ramdisk." >&2; exit 3; }
@@ -98,6 +103,7 @@ echo
 echo "Prepared stock vendor ramdisk at: $OUT"
 echo "Stock image SHA-256: $(sha256sum "$IMAGE" | awk '{print $1}')"
 echo "Stock vendor_boot DTB saved to: $(dirname "$OUT")/vendor_boot_stock_dtb.img"
+echo "Stock DTBO saved to: $(dirname "$OUT")/stock_dtbo.img"
 echo "Extracted first-stage fstab: $OUT/first_stage_ramdisk/fstab.mt6781"
 echo "Removed stock .ko/module-list files; the pinned kernel_6.6 bundle will supply them."
 echo "This preserves the stock platform ramdisk files, but still requires a real-device boot test."
