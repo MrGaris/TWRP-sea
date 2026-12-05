@@ -8,6 +8,10 @@ Inspected upstream sources from the Redmi Note 12S development organization:
 - Kernel source repository: https://github.com/mt6781-sea/android_kernel_xiaomi_mt6781 — branch `lineage-23.2`
 - MediaTek hardware: https://github.com/mt6781-sea/android_hardware_mediatek — branch `lineage-23.2`
 
+## Firmware version represented by this baseline
+
+As of 2026-12-05, the latest listed Global stable firmware is **OS2.0.215.0.VHZMIXM** (Android 15, September 2026 security patch, released 2026-10-10). The latest listed EEA build is **OS2.0.211.0.VHZEUXM**. Match the device region; do not cross-flash Global and EEA packages just to match the version number. The upstream device tree's product fingerprint identifies the Global 2.0.215 build.
+
 ## Evidence from the current device tree
 
 The `lineage-24.0` device tree's `lineage_sea.mk` declares this build identity:
