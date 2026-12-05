@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Static consistency checks for TWRP-sea; this script never accesses a device."""
+from pathlib import Path
+import argparse
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+ERRORS = []
+
+def require(condition, message):
+    if not condition:
+        ERRORS.append(message)
+
+def read(path):
+    try:
+        return path.read_text()
+    except OSError as exc:
+        ERRORS.append(f"Cannot read {path}: {exc}")
+        return ""
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--prebuilt", type=Path, help="Path to cloned sea-prebuilt kernel bundle")
+args = parser.parse_args()
+
+board = read(ROOT / "device/xiaomi/sea/BoardConfig.mk")
+for token in (
+    "BOARD_BOOT_HEADER_VERSION := 3",
+    "BOARD_KERNEL_PAGESIZE := 4096",
+    "BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT := true",
+    "BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true",
+    "BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864",
+    "BOARD_USES_GENERIC_KERNEL_IMAGE := true",
+    "TARGET_FORCE_PREBUILT_KERNEL := true",
+    "TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab",
+):
+    require(token in board, f"BoardConfig missing: {token}")
+
+workflow = read(ROOT / ".github/workflows/twrp-build.yml")
+require("-b twrp-14.1" in workflow, "Workflow must use TWRP 14.1 for Android 14+ firmware")
+require("vendorbootimage" in workflow, "Workflow must build vendorbootimage")
+require("ALLOW_MISSING_DEPENDENCIES=true" in workflow, "Workflow must set ALLOW_MISSING_DEPENDENCIES")
+
+fstab = read(ROOT / "device/xiaomi/sea/recovery.fstab")
+runtime_fstab = read(ROOT / "device/xiaomi/sea/recovery/root/system/etc/recovery.fstab")
+require(fstab.strip() == runtime_fstab.strip(), "Build and runtime recovery fstabs differ")
+for logical in ("system", "system_ext", "vendor", "product", "vendor_dlkm", "odm_dlkm", "system_dlkm"):
+    require(re.search(rf"^{logical}\s+", fstab, re.M) is not None,
+            f"Recovery fstab missing logical partition {logical}")
+for token in ("/data", "/metadata", "/vendor_boot", "/boot", "/dtbo", "/vbmeta"):
+    require(token in fstab, f"Recovery fstab missing {token}")
+require("keydirectory=/metadata/vold/metadata_encryption" in fstab,
+        "Recovery fstab lacks metadata-encryption key directory")
+require("fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized" in fstab,
+        "Recovery fstab does not match Android 15 FBE declaration")
+
+first_stage = read(ROOT / "device/xiaomi/sea/recovery/root/first_stage_ramdisk/fstab.mt6781")
+require("/dev/block/by-name/vendor_boot /vendor_boot" in first_stage,
+        "Stock first-stage fstab missing vendor_boot")
+require("fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized" in first_stage,
+        "Stock first-stage fstab encryption flags differ from expected Android 15 layout")
+
+flags = read(ROOT / "device/xiaomi/sea/recovery/root/system/etc/twrp.flags")
+for token in ("/boot", "/vendor_boot", "/dtbo", "/vbmeta", "/vbmeta_system", "/vbmeta_vendor"):
+    require(token in flags, f"TWRP flags missing {token}")
+for token in ("/protect_f", "/protect_s", "/nvdata", "/nvcfg", "/nvram", "/persist"):
+    require(token in flags, f"TWRP backup flags missing sensitive partition {token}")
+sensitive = "\n".join(line for line in flags.splitlines()
+                      if any(x in line for x in ("/protect_", "/nvdata", "/nvcfg", "/nvram", "/persist")))
+require("wipeingui" not in sensitive,
+        "Sensitive calibration partitions must not be exposed as wipeable")
+
+if args.prebuilt:
+    prebuilt = args.prebuilt.resolve()
+    for rel in ("kernel", "dtb.img", "dtbo.img", "kernel-headers/Makefile",
+                "vendor_ramdisk/modules.load", "vendor_ramdisk/modules.load.recovery"):
+        path = prebuilt / rel
+        require(path.is_file() and path.stat().st_size > 0, f"Prebuilt bundle missing/empty: {rel}")
+
+    module_dir = prebuilt / "vendor_ramdisk"
+    for list_name in ("modules.load", "modules.load.recovery"):
+        list_path = module_dir / list_name
+        if list_path.is_file():
+            for module in (line.strip() for line in list_path.read_text().splitlines()):
+                if module and not (module_dir / module).is_file():
+                    ERRORS.append(f"{list_name} references missing module: {module}")
+
+    dtbo = prebuilt / "dtbo.img"
+    if dtbo.is_file():
+        require(dtbo.stat().st_size == 8388608,
+                "Prebuilt dtbo.img size differs from upstream 8 MiB BoardConfig value")
+
+for error in ERRORS:
+    print(f"FAIL: {error}")
+if ERRORS:
+    print(f"Static audit failed: {len(ERRORS)} issue(s).")
+    sys.exit(1)
+print("Static audit passed. This does not prove boot, touch, USB, mounting or decryption.")
