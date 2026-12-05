@@ -42,6 +42,9 @@ for token in (
 ):
     require(token in board, f"BoardConfig missing: {token}")
 
+require("androidboot.selinux=permissive" not in board,
+        "Do not force permissive SELinux in the recovery boot command line")
+
 device_mk = read(ROOT / "device/xiaomi/sea/device.mk")
 require("find-copy-subdir-files" in device_mk and "recovery/root" in device_mk,
         "device.mk must stage recovery/root files into the recovery ramdisk")
@@ -87,6 +90,7 @@ require("wipeingui" not in sensitive,
         "Sensitive calibration partitions must not be exposed as wipeable")
 
 if args.stock_ramdisk:
+    require(args.stock_dtb is not None, "Stock DTB path is required whenever stock ramdisk is supplied")
     stock = args.stock_ramdisk.resolve()
     require(stock.is_dir(), f"Stock vendor ramdisk directory missing: {stock}")
     require((stock / "first_stage_ramdisk/fstab.mt6781").is_file(),
