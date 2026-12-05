@@ -1,0 +1,58 @@
+name: TWRP build
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_target:
+        description: Image target verified from stock firmware analysis
+        required: true
+        type: choice
+        options:
+          - bootimage
+          - vendorbootimage
+          - recoveryimage
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ vars.TWRP_BUILD_ENABLED == 'true' }}
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 360
+    env:
+      TWRP_BUILD_TARGET: ${{ inputs.image_target }}
+      BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check build environment
+        run: bash scripts/check-build-env.sh
+      - name: Check device tree is ready
+        run: |
+          test -f device/xiaomi/sea/AndroidProducts.mk || {
+            echo "::error::Device tree not added yet. Build is intentionally blocked."
+            exit 1
+          }
+      - name: Sync TWRP source
+        run: |
+          mkdir -p "$RUNNER_TEMP/twrp-src"
+          cd "$RUNNER_TEMP/twrp-src"
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
+          repo sync -c --no-clone-bundle --no-tags -j2
+      - name: Install device tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/twrp-src/device/xiaomi"
+          cp -a "$GITHUB_WORKSPACE/device/xiaomi/sea" "$RUNNER_TEMP/twrp-src/device/xiaomi/sea"
+      - name: Build image
+        run: |
+          cd "$RUNNER_TEMP/twrp-src"
+          source build/envsetup.sh
+          lunch twrp_sea-eng
+          mka -j"$BUILD_JOBS" "$TWRP_BUILD_TARGET"
+      - name: Upload images
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-sea-${{ inputs.image_target }}
+          path: ${{ runner.temp }}/twrp-src/out/target/product/sea/*.img
+          if-no-files-found: error
+          retention-days: 7
