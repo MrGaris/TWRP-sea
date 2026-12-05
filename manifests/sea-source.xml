@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+    <!-- Reference Android device tree; branch includes OS2.0.215.0.VHZMIXM build identity. -->
+    <project name="mt6781-sea/android_device_xiaomi_sea"
+             path="device/xiaomi/sea-reference"
+             remote="github"
+             revision="lineage-24.0" />
+
+    <!-- Matching prebuilt kernel/DTB and vendor-ramdisk modules used by the device tree. -->
+    <project name="mt6781-sea/android_device_xiaomi_sea-prebuilt"
+             path="device/xiaomi/sea-prebuilt"
+             remote="github"
+             revision="kernel_6.6" />
+
+    <!-- Device vendor blobs; use the same Lineage branch as the device tree. -->
+    <project name="mt6781-sea/android_vendor_xiaomi_sea"
+             path="vendor/xiaomi/sea"
+             remote="github"
+             revision="lineage-24.0" />
+
+    <project name="mt6781-sea/android_hardware_mediatek"
+             path="hardware/mediatek"
+             remote="github"
+             revision="lineage-23.2" />
+</manifest>
