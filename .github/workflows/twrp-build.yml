@@ -47,7 +47,7 @@ jobs:
           bash "$GITHUB_WORKSPACE/scripts/prepare-stock-vendor-ramdisk.sh" \
             "$STOCK_VENDOR_BOOT_IMAGE" \
             "$RUNNER_TEMP/twrp-src/system/tools/mkbootimg/unpack_bootimg.py" \
-            "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_ramdisk_stock" \\
+            "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_ramdisk_stock" \
             "$STOCK_DTBO_IMAGE"
 
       - name: Install device tree and matching kernel bundle
