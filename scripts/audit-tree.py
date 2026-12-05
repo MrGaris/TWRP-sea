@@ -68,7 +68,7 @@ require("keydirectory=/metadata/vold/metadata_encryption" in fstab,
 require("fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized" in fstab,
         "Recovery fstab does not match Android 15 FBE declaration")
 
-first_stage = read(ROOT / "device/xiaomi/sea/recovery/root/first_stage_ramdisk/fstab.mt6781")
+first_stage = read(ROOT / "device/xiaomi/sea/reference/fstab.mt6781")
 require("/dev/block/by-name/vendor_boot /vendor_boot" in first_stage,
         "Stock first-stage fstab missing vendor_boot")
 require("fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized" in first_stage,
