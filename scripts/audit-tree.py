@@ -21,13 +21,13 @@ def read(path):
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--prebuilt", type=Path, help="Path to cloned sea-prebuilt kernel bundle")
+parser.add_argument("--stock-ramdisk", type=Path, help="Extracted stock platform vendor ramdisk directory")
 args = parser.parse_args()
 
 board = read(ROOT / "device/xiaomi/sea/BoardConfig.mk")
 for token in (
     "BOARD_BOOT_HEADER_VERSION := 3",
     "BOARD_KERNEL_PAGESIZE := 4096",
-    "BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT := true",
     "BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true",
     "BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864",
     "BOARD_USES_GENERIC_KERNEL_IMAGE := true",
@@ -42,6 +42,10 @@ for token in (
 device_mk = read(ROOT / "device/xiaomi/sea/device.mk")
 require("find-copy-subdir-files" in device_mk and "recovery/root" in device_mk,
         "device.mk must stage recovery/root files into the recovery ramdisk")
+require("prebuilt/vendor_ramdisk_stock" in device_mk and "vendor_ramdisk)" in device_mk,
+        "device.mk must restore the extracted stock platform vendor ramdisk")
+require("BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT" not in board,
+        "Do not enable a separate recovery fragment until stock vendor_boot header v4 is verified")
 product_mk = read(ROOT / "device/xiaomi/sea/twrp_sea.mk")
 require("device/xiaomi/sea/device.mk" in product_mk, "TWRP product does not inherit device.mk")
 
@@ -78,6 +82,18 @@ sensitive = "\n".join(line for line in flags.splitlines()
                       if any(x in line for x in ("/protect_", "/nvdata", "/nvcfg", "/nvram", "/persist")))
 require("wipeingui" not in sensitive,
         "Sensitive calibration partitions must not be exposed as wipeable")
+
+if args.stock_ramdisk:
+    stock = args.stock_ramdisk.resolve()
+    require(stock.is_dir(), f"Stock vendor ramdisk directory missing: {stock}")
+    require((stock / "first_stage_ramdisk/fstab.mt6781").is_file(),
+            "Stock vendor ramdisk is missing first_stage_ramdisk/fstab.mt6781")
+    require(any(p.is_file() for p in stock.rglob("*")),
+            "Stock vendor ramdisk directory is empty")
+    require(not any(stock.rglob("*.ko")),
+            "Stock vendor ramdisk still contains kernel modules; use the pinned prebuilt modules instead")
+else:
+    print("WARN: stock vendor ramdisk not supplied; image build is BLOCKED until it is extracted from the exact stock vendor_boot.img.")
 
 if args.prebuilt:
     prebuilt = args.prebuilt.resolve()
