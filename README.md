@@ -22,11 +22,11 @@ The recovery build targets **TWRP 14.1**, based on Android 14.0.0_r67. The workf
 - `device/xiaomi/sea/BoardConfig.mk`: header-v3 baseline, recovery resources moved into the default vendor_boot ramdisk, A/B partition set, dynamic partition geometry and kernel module inputs.
 - `device/xiaomi/sea/device.mk`: copies the extracted stock platform vendor ramdisk and the TWRP recovery files into their build destinations.
 - `device/xiaomi/sea/recovery.fstab`: logical partitions, metadata and Android 15 FBE metadata-encryption declaration.
-- `recovery/root/first_stage_ramdisk/fstab.mt6781`: first-stage fstab copied from the matching Android 15 device tree.
+- `device/xiaomi/sea/reference/fstab.mt6781`: reference copy of the upstream first-stage fstab, used to verify the extracted stock ramdisk. It is deliberately not copied a second time into the ramdisk.
 - `recovery/root/system/etc/recovery.fstab`: TWRP runtime mount table.
 - `recovery/root/system/etc/twrp.flags`: backup metadata for boot/init_boot/vendor_boot/DTBO/VBMeta and backup-only sensitive calibration partitions.
 - `recovery/root/system/etc/init/init.recovery.mt6781.rc`: device-specific recovery init configuration.
-- `scripts/prepare-stock-vendor-ramdisk.sh`: extracts the platform ramdisk from the exact stock `vendor_boot.img`; currently accepts only a single header-v3 ramdisk and stops on header v4.
+- `scripts/prepare-stock-vendor-ramdisk.sh`: extracts the platform ramdisk from the exact stock `vendor_boot.img`, checks the MTK vendor command line and compares the stock first-stage fstab; currently accepts only a single header-v3 ramdisk and stops on header v4.
 - `scripts/audit-tree.py`: checks the device tree, stock ramdisk staging and every module referenced by the kernel bundle.
 
 ## Static checks already performed
