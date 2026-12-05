@@ -7,3 +7,6 @@ out/
 *.elf
 *.map
 *.log
+
+# Extracted proprietary stock vendor ramdisk (never commit)
+device/xiaomi/sea/prebuilt/vendor_ramdisk_stock/
