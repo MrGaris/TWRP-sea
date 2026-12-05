@@ -2,10 +2,9 @@
 <manifest>
     <remote name="github" fetch="https://github.com/" />
 
-    <!-- This is the only external binary dependency required for the current
-         recovery bring-up: kernel, DTB, DTBO, headers and recovery modules. -->
+    <!-- Exact audited commit of the device's matching kernel/DTB/module bundle. -->
     <project name="mt6781-sea/android_device_xiaomi_sea-prebuilt"
              path="device/xiaomi/sea-prebuilt"
              remote="github"
-             revision="kernel_6.6" />
+             revision="94cdd26216be3c34a643431e2fcb027efc5db091" />
 </manifest>
