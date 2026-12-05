@@ -24,6 +24,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--prebuilt", type=Path, help="Path to cloned sea-prebuilt kernel bundle")
 parser.add_argument("--stock-ramdisk", type=Path, help="Extracted stock platform vendor ramdisk directory")
 parser.add_argument("--stock-dtb", type=Path, help="DTB extracted from stock vendor_boot")
+parser.add_argument("--stock-dtbo-image", type=Path, help="DTBO image from the exact stock firmware")
 args = parser.parse_args()
 
 board = read(ROOT / "device/xiaomi/sea/BoardConfig.mk")
@@ -94,6 +95,7 @@ require("wipeingui" not in sensitive,
 
 if args.stock_ramdisk:
     require(args.stock_dtb is not None, "Stock DTB path is required whenever stock ramdisk is supplied")
+    require(args.stock_dtbo_image is not None, "Stock DTBO image is required whenever stock ramdisk is supplied")
     stock = args.stock_ramdisk.resolve()
     require(stock.is_dir(), f"Stock vendor ramdisk directory missing: {stock}")
     require((stock / "first_stage_ramdisk/fstab.mt6781").is_file(),
@@ -146,6 +148,15 @@ if args.prebuilt:
     if dtbo.is_file():
         require(dtbo.stat().st_size == 8388608,
                 "Prebuilt dtbo.img size differs from upstream 8 MiB BoardConfig value")
+    if args.stock_dtbo_image:
+        stock_dtbo = args.stock_dtbo_image.resolve()
+        require(stock_dtbo.is_file() and stock_dtbo.stat().st_size == 8388608,
+                "Stock DTBO image is missing or not 8 MiB")
+        if stock_dtbo.is_file() and dtbo.is_file():
+            stock_hash = hashlib.sha256(stock_dtbo.read_bytes()).hexdigest()
+            prebuilt_hash = hashlib.sha256(dtbo.read_bytes()).hexdigest()
+            require(stock_hash == prebuilt_hash,
+                    "Stock dtbo.img differs from pinned kernel prebuilt dtbo.img")
 
 for error in ERRORS:
     print(f"FAIL: {error}")
