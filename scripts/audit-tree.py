@@ -84,7 +84,7 @@ require("fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized" in fir
         "Stock first-stage fstab encryption flags differ from expected Android 15 layout")
 
 flags = read(ROOT / "device/xiaomi/sea/recovery/root/system/etc/twrp.flags")
-for block_name in re.findall(r"/dev/block/by-name/([A-Za-z0-9_]+)", fstab + "\\n" + flags):
+for block_name in re.findall(r"/dev/block/by-name/([A-Za-z0-9_]+)", fstab + "\n" + flags):
     require(f"/dev/block/by-name/{block_name}" in first_stage,
             f"Recovery/TWRP fstab references unknown by-name partition {block_name}")
 for token in ("/boot", "/init_boot", "/vendor_boot", "/dtbo", "/vbmeta", "/vbmeta_system", "/vbmeta_vendor"):
