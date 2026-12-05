@@ -36,15 +36,19 @@ jobs:
       - name: Extract stock platform vendor ramdisk (mandatory)
         env:
           STOCK_VENDOR_BOOT_IMAGE: ${{ vars.STOCK_VENDOR_BOOT_IMAGE }}
+          STOCK_DTBO_IMAGE: ${{ vars.STOCK_DTBO_IMAGE }}
         shell: bash
         run: |
           set -euxo pipefail
           test -n "$STOCK_VENDOR_BOOT_IMAGE"
           test -s "$STOCK_VENDOR_BOOT_IMAGE"
+          test -n "$STOCK_DTBO_IMAGE"
+          test -s "$STOCK_DTBO_IMAGE"
           bash "$GITHUB_WORKSPACE/scripts/prepare-stock-vendor-ramdisk.sh" \
             "$STOCK_VENDOR_BOOT_IMAGE" \
             "$RUNNER_TEMP/twrp-src/system/tools/mkbootimg/unpack_bootimg.py" \
-            "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_ramdisk_stock"
+            "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_ramdisk_stock" \\
+            "$STOCK_DTBO_IMAGE"
 
       - name: Install device tree and matching kernel bundle
         shell: bash
@@ -54,7 +58,7 @@ jobs:
           cp -a "$GITHUB_WORKSPACE/device/xiaomi/sea" "$RUNNER_TEMP/twrp-src/device/xiaomi/sea"
           git clone --depth=1 --branch kernel_6.6 https://github.com/mt6781-sea/android_device_xiaomi_sea-prebuilt.git "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt"
           test "$(git -C "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt" rev-parse HEAD)" = "94cdd26216be3c34a643431e2fcb027efc5db091"
-          python3 "$GITHUB_WORKSPACE/scripts/audit-tree.py" --prebuilt "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt" --stock-ramdisk "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_ramdisk_stock" --stock-dtb "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_boot_stock_dtb.img"
+          python3 "$GITHUB_WORKSPACE/scripts/audit-tree.py" --prebuilt "$RUNNER_TEMP/twrp-src/device/xiaomi/sea-prebuilt" --stock-ramdisk "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_ramdisk_stock" --stock-dtb "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/vendor_boot_stock_dtb.img" --stock-dtbo-image "$GITHUB_WORKSPACE/device/xiaomi/sea/prebuilt/stock_dtbo.img"
 
       - name: Build vendor_boot image
         shell: bash
