@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 missing=0
-for cmd in git repo python3 make gcc g++; do
+for cmd in git repo python3 make gcc g++ lz4 cpio sha256sum; do
   if command -v "$cmd" >/dev/null 2>&1; then
     printf 'OK   %-10s %s\n' "$cmd" "$(command -v "$cmd")"
   else
