@@ -31,6 +31,7 @@ for token in (
     "BOARD_BOOT_HEADER_VERSION := 3",
     "BOARD_KERNEL_PAGESIZE := 4096",
     "BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 rcu_nocbs=all rcutree.enable_rcu_lazy log_buf_len=1024K sysctl.kernel.sched_pelt_multiplier=2 androidboot.serialconsole=0",
+    "include $(wildcard $(DEVICE_PATH)/prebuilt/vendor_boot_cmdline.mk)",
     "BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true",
     "BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864",
     "BOARD_USES_GENERIC_KERNEL_IMAGE := true",
@@ -99,6 +100,15 @@ if args.stock_ramdisk:
             "Stock vendor ramdisk directory is empty")
     require(not any(stock.rglob("*.ko")),
             "Stock vendor ramdisk still contains kernel modules; use the pinned prebuilt modules instead")
+    generated_cmdline = stock.parent / "vendor_boot_cmdline.mk"
+    source_cmdline = stock.parent / "vendor_boot_cmdline.txt"
+    require(generated_cmdline.is_file() and generated_cmdline.stat().st_size > 0,
+            "Generated vendor_boot_cmdline.mk is missing")
+    require(source_cmdline.is_file() and source_cmdline.stat().st_size > 0,
+            "Extracted stock vendor boot command line is missing")
+    if generated_cmdline.is_file():
+        require("BOARD_KERNEL_CMDLINE :=" in generated_cmdline.read_text(),
+                "Generated vendor boot command line makefile is malformed")
 else:
     print("WARN: stock vendor ramdisk not supplied; image build is BLOCKED until it is extracted from the exact stock vendor_boot.img.")
 
