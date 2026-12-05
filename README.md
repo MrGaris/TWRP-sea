@@ -56,7 +56,7 @@ The extracted stock files are ignored by Git at `device/xiaomi/sea/prebuilt/vend
 
 ## Build workflow
 
-GitHub Actions is gated by both repository variables `TWRP_BUILD_ENABLED=true` and `STOCK_VENDOR_BOOT_READY=true`. The self-hosted runner must also have `STOCK_VENDOR_BOOT_IMAGE` set to the local path of the exact stock image. The workflow extracts and audits the stock platform ramdisk before allowing the vendor_boot build.
+GitHub Actions is gated by both repository variables `TWRP_BUILD_ENABLED=true` and `STOCK_VENDOR_BOOT_READY=true`. The self-hosted runner must also have `STOCK_VENDOR_BOOT_IMAGE` and `STOCK_DTBO_IMAGE` set to local paths for the exact stock images. The workflow extracts and audits the stock platform ramdisk before allowing the vendor_boot build.
 
 A successful compile is not a successful device port. Boot and feature validation must happen before any release.
 
