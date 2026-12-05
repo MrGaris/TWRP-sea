@@ -26,7 +26,7 @@ The recovery build targets **TWRP 14.1**, based on Android 14.0.0_r67. The workf
 - `recovery/root/system/etc/recovery.fstab`: TWRP runtime mount table.
 - `recovery/root/system/etc/twrp.flags`: backup metadata for boot/init_boot/vendor_boot/DTBO/VBMeta and backup-only sensitive calibration partitions.
 - `recovery/root/system/etc/init/init.recovery.mt6781.rc`: device-specific recovery init configuration.
-- `scripts/prepare-stock-vendor-ramdisk.sh`: extracts the platform ramdisk and DTB from the exact stock `vendor_boot.img`, checks the MTK vendor command line, compares the stock first-stage fstab and requires the extracted DTB to match the pinned kernel prebuilt; currently accepts only a single header-v3 ramdisk and stops on header v4.
+- `scripts/prepare-stock-vendor-ramdisk.sh`: extracts the platform ramdisk and DTB from the exact stock `vendor_boot.img`, preserves the exact stock vendor command line in a generated ignored makefile, compares the stock first-stage fstab and requires the extracted DTB to match the pinned kernel prebuilt; currently accepts only a single header-v3 ramdisk and stops on header v4.
 - `scripts/audit-tree.py`: checks the device tree, stock ramdisk staging and every module referenced by the kernel bundle.
 
 ## Static checks already performed
@@ -37,7 +37,7 @@ The recovery build targets **TWRP 14.1**, based on Android 14.0.0_r67. The workf
 - The prebuilt bundle has kernel, DTB, 8 MiB DTBO, kernel headers and vendor ramdisk modules.
 - All **159** entries in `modules.load.recovery` and all **153** entries in `modules.load` resolve to existing module files.
 - A/B partition topology and partition sizes match the upstream device tree.
-- The stock vendor_boot preparation step will verify 4096-byte pages, the expected MTK command line, exact first-stage fstab and DTB equality against the pinned kernel bundle.
+- The stock vendor_boot preparation step will verify 4096-byte pages, the extracted stock command line, exact first-stage fstab and DTB equality against the pinned kernel bundle.
 - Sensitive calibration partitions are marked for backup only, not exposed as wipeable UI entries.
 
 **Not yet verified:** the stock `vendor_boot.img` header version and contents. The stock platform vendor ramdisk is not in the public kernel prebuilt repo, so the image build is deliberately blocked until it is extracted from the exact firmware package/device.
