@@ -44,8 +44,9 @@ The project now requires the exact stock `vendor_boot.img` from the target firmw
 2. Accepts only a single header-v3 vendor ramdisk in this initial path.
 3. Decompresses and extracts the platform ramdisk.
 4. Removes its kernel modules and module lists so the pinned kernel-6.6 bundle supplies those files consistently.
-5. Requires `first_stage_ramdisk/fstab.mt6781` and compares it byte-for-byte with `device/xiaomi/sea/reference/fstab.mt6781`.
-6. Extracts the stock DTB and requires it to match the pinned prebuilt `dtb.img` byte-for-byte in the static audit.
+5. Preserves the exact stock vendor command line in an ignored generated makefile included by BoardConfig.
+6. Requires `first_stage_ramdisk/fstab.mt6781` and compares it byte-for-byte with `device/xiaomi/sea/reference/fstab.mt6781`.
+7. Extracts the stock DTB and requires it to match the pinned prebuilt `dtb.img` byte-for-byte in the static audit.
 
 The extracted tree is copied into `vendor_ramdisk/` by `device.mk`; TWRP recovery resources are merged by `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT`. The reference fstab is kept outside `recovery/root` so it cannot create a duplicate first-stage fstab entry when the two ramdisk trees are merged. The extracted proprietary files are ignored by Git and must not be committed.
 
