@@ -11,6 +11,8 @@ UNPACK="$(realpath "$2")"
 OUT="$3"
 
 [[ -s "$IMAGE" ]] || { echo "Stock vendor_boot image is missing or empty." >&2; exit 2; }
+IMAGE_SIZE="$(stat -c %s "$IMAGE")"
+if (( IMAGE_SIZE > 67108864 )); then echo "STOP: stock vendor_boot exceeds the 64 MiB partition size." >&2; exit 3; fi
 [[ -s "$UNPACK" ]] || { echo "unpack_bootimg.py is missing." >&2; exit 2; }
 command -v python3 >/dev/null
 command -v lz4 >/dev/null
@@ -41,6 +43,14 @@ for token in "bootopt=64S3,32N2,64N2" "rcu_nocbs=all" "rcutree.enable_rcu_lazy" 
     *) echo "STOP: stock vendor command line is missing expected token: $token" >&2; exit 3 ;;
   esac
 done
+
+if ! grep -q "page size: 0x00001000" "$TMP/info.txt"; then
+  echo "STOP: stock vendor_boot page size is not 4096 bytes." >&2
+  exit 3
+fi
+[[ -s "$TMP/unpacked/dtb" ]] || { echo "STOP: stock vendor_boot DTB is missing." >&2; exit 3; }
+mkdir -p "$(dirname "$OUT")"
+cp "$TMP/unpacked/dtb" "$(dirname "$OUT")/vendor_boot_stock_dtb.img"
 
 RAMDISK="$TMP/unpacked/vendor_ramdisk"
 [[ -s "$RAMDISK" ]] || { echo "unpack_bootimg did not produce vendor_ramdisk." >&2; exit 3; }
@@ -78,6 +88,7 @@ fi
 echo
 echo "Prepared stock vendor ramdisk at: $OUT"
 echo "Stock image SHA-256: $(sha256sum "$IMAGE" | awk '{print $1}')"
+echo "Stock vendor_boot DTB saved to: $(dirname "$OUT")/vendor_boot_stock_dtb.img"
 echo "Extracted first-stage fstab: $OUT/first_stage_ramdisk/fstab.mt6781"
 echo "Removed stock .ko/module-list files; the pinned kernel_6.6 bundle will supply them."
 echo "This preserves the stock platform ramdisk files, but still requires a real-device boot test."
