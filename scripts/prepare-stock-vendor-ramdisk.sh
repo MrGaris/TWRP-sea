@@ -84,7 +84,7 @@ mkdir -p "$OUT"
 # Remove stock module payloads so the build system can install the audited set
 # once, without duplicate paths or stale modules from another kernel build.
 find "$OUT" -type f -name '*.ko' -delete
-find "$OUT" -type f \( -name 'modules.load*' -o -name 'modules.dep*' -o -name 'modules.alias' -o -name 'modules.softdep' \) -delete
+find "$OUT" -type f -name 'modules.*' -delete
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 EXPECTED_FSTAB="$SCRIPT_DIR/../device/xiaomi/sea/reference/fstab.mt6781"
