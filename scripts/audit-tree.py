@@ -2,6 +2,7 @@
 """Static consistency checks for TWRP-sea; this script never accesses a device."""
 from pathlib import Path
 import argparse
+import hashlib
 import re
 import sys
 
@@ -22,6 +23,7 @@ def read(path):
 parser = argparse.ArgumentParser()
 parser.add_argument("--prebuilt", type=Path, help="Path to cloned sea-prebuilt kernel bundle")
 parser.add_argument("--stock-ramdisk", type=Path, help="Extracted stock platform vendor ramdisk directory")
+parser.add_argument("--stock-dtb", type=Path, help="DTB extracted from stock vendor_boot")
 args = parser.parse_args()
 
 board = read(ROOT / "device/xiaomi/sea/BoardConfig.mk")
@@ -110,6 +112,17 @@ if args.prebuilt:
             for module in (line.strip() for line in list_path.read_text().splitlines()):
                 if module and not (module_dir / module).is_file():
                     ERRORS.append(f"{list_name} references missing module: {module}")
+
+    if args.stock_dtb:
+        stock_dtb = args.stock_dtb.resolve()
+        dtb = prebuilt / "dtb.img"
+        require(stock_dtb.is_file() and stock_dtb.stat().st_size > 0,
+                "Stock vendor_boot DTB was not extracted")
+        if stock_dtb.is_file() and dtb.is_file():
+            stock_hash = hashlib.sha256(stock_dtb.read_bytes()).hexdigest()
+            prebuilt_hash = hashlib.sha256(dtb.read_bytes()).hexdigest()
+            require(stock_hash == prebuilt_hash,
+                    "Stock vendor_boot DTB differs from pinned kernel prebuilt dtb.img")
 
     dtbo = prebuilt / "dtbo.img"
     if dtbo.is_file():
