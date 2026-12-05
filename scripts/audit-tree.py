@@ -111,6 +111,8 @@ if args.stock_ramdisk:
             "Stock vendor ramdisk still contains stale modules.* metadata")
     require(not any(p.is_symlink() for p in stock.rglob("*")),
             "Stock vendor ramdisk contains symlinks; the current copy rule needs a symlink-preserving implementation")
+    require(not any(not p.is_file() and not p.is_dir() and not p.is_symlink() for p in stock.rglob("*")),
+            "Stock vendor ramdisk contains special files that PRODUCT_COPY_FILES cannot safely stage")
     generated_cmdline = stock.parent / "vendor_boot_cmdline.mk"
     source_cmdline = stock.parent / "vendor_boot_cmdline.txt"
     require(generated_cmdline.is_file() and generated_cmdline.stat().st_size > 0,
