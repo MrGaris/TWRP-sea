@@ -49,8 +49,10 @@ require("androidboot.selinux=permissive" not in board,
 device_mk = read(ROOT / "device/xiaomi/sea/device.mk")
 require("find-copy-subdir-files" in device_mk and "recovery/root" in device_mk,
         "device.mk must stage recovery/root files into the recovery ramdisk")
-require("prebuilt/vendor_ramdisk_stock" in device_mk and "vendor_ramdisk)" in device_mk,
+require("prebuilt/vendor_ramdisk_stock" in device_mk and "TARGET_COPY_OUT_VENDOR_RAMDISK" in device_mk,
         "device.mk must restore the extracted stock platform vendor ramdisk")
+require("TARGET_COPY_OUT_RECOVERY" in device_mk,
+        "device.mk must stage recovery files using TARGET_COPY_OUT_RECOVERY")
 require("BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT" not in board,
         "Do not enable a separate recovery fragment until stock vendor_boot header v4 is verified")
 product_mk = read(ROOT / "device/xiaomi/sea/twrp_sea.mk")
@@ -100,6 +102,8 @@ if args.stock_ramdisk:
             "Stock vendor ramdisk directory is empty")
     require(not any(stock.rglob("*.ko")),
             "Stock vendor ramdisk still contains kernel modules; use the pinned prebuilt modules instead")
+    require(not any(p.is_symlink() for p in stock.rglob("*")),
+            "Stock vendor ramdisk contains symlinks; the current copy rule needs a symlink-preserving implementation")
     generated_cmdline = stock.parent / "vendor_boot_cmdline.mk"
     source_cmdline = stock.parent / "vendor_boot_cmdline.txt"
     require(generated_cmdline.is_file() and generated_cmdline.stat().st_size > 0,
