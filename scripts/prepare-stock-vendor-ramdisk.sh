@@ -35,14 +35,23 @@ if ! grep -q "vendor boot image header version: 3" "$TMP/info.txt"; then
   exit 3
 fi
 
-# Confirm the vendor command line matches the current sea device-tree baseline.
+# Preserve the exact vendor command line from this stock image. The generated
+# makefile is ignored by Git and included by BoardConfig.mk before lunch.
 CMDLINE="$(sed -n 's/^vendor command line args: //p' "$TMP/info.txt")"
-for token in "bootopt=64S3,32N2,64N2" "rcu_nocbs=all" "rcutree.enable_rcu_lazy" "log_buf_len=1024K" "sysctl.kernel.sched_pelt_multiplier=2" "androidboot.serialconsole=0"; do
-  case " $CMDLINE " in
-    *" $token "*) ;;
-    *) echo "STOP: stock vendor command line is missing expected token: $token" >&2; exit 3 ;;
-  esac
-done
+if [[ -z "$CMDLINE" ]]; then
+  echo "STOP: stock vendor_boot command line is empty." >&2
+  exit 3
+fi
+mkdir -p "$(dirname "$OUT")"
+python3 - "$CMDLINE" "$(dirname "$OUT")/vendor_boot_cmdline.mk" "$(dirname "$OUT")/vendor_boot_cmdline.txt" <<'PY'
+from pathlib import Path
+import sys
+
+cmdline = sys.argv[1].strip()
+escaped = cmdline.replace("\\", "\\\\").replace("$", "$$").replace("#", "\\#")
+Path(sys.argv[2]).write_text(f"BOARD_KERNEL_CMDLINE := {escaped}\n")
+Path(sys.argv[3]).write_text(cmdline + "\n")
+PY
 
 if ! grep -q "page size: 0x00001000" "$TMP/info.txt"; then
   echo "STOP: stock vendor_boot page size is not 4096 bytes." >&2
