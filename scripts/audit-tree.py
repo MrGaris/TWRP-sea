@@ -33,6 +33,9 @@ for token in (
     "BOARD_USES_GENERIC_KERNEL_IMAGE := true",
     "TARGET_FORCE_PREBUILT_KERNEL := true",
     "TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab",
+    "AB_OTA_UPDATER := true",
+    "BOARD_SUPER_PARTITION_SIZE := 7516192768",
+    "BOARD_MEDIATEK_DYNAMIC_PARTITIONS_SIZE := 7511998464",
 ):
     require(token in board, f"BoardConfig missing: {token}")
 
@@ -53,7 +56,7 @@ require(fstab.strip() == runtime_fstab.strip(), "Build and runtime recovery fsta
 for logical in ("system", "system_ext", "vendor", "product", "vendor_dlkm", "odm_dlkm", "system_dlkm"):
     require(re.search(rf"^{logical}\s+", fstab, re.M) is not None,
             f"Recovery fstab missing logical partition {logical}")
-for token in ("/data", "/metadata", "/vendor_boot", "/boot", "/dtbo", "/vbmeta"):
+for token in ("/data", "/metadata", "/vendor_boot", "/boot", "/init_boot", "/dtbo", "/vbmeta", "/vbmeta_system", "/vbmeta_vendor"):
     require(token in fstab, f"Recovery fstab missing {token}")
 require("keydirectory=/metadata/vold/metadata_encryption" in fstab,
         "Recovery fstab lacks metadata-encryption key directory")
