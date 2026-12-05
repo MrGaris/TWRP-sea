@@ -32,18 +32,22 @@ BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 
-# Current device tree places recovery resources in vendor_boot.
+# The Android 15 device tree moves recovery resources into vendor_boot.
 BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
 
+# GKI/prebuilt kernel bundle from the matching sea-prebuilt repository.
+BOARD_USES_GENERIC_KERNEL_IMAGE := true
+TARGET_NO_KERNEL_OVERRIDE := true
+TARGET_FORCE_PREBUILT_KERNEL := true
 TARGET_PREBUILT_KERNEL := $(KERNEL_PATH)/kernel
 TARGET_PREBUILT_DTB := $(KERNEL_PATH)/dtb.img
 BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PATH)/dtbo.img
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
-TARGET_FORCE_PREBUILT_KERNEL := true
 
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/vendor_ramdisk/*.ko)
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_ramdisk/modules.load 2>/dev/null))
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_ramdisk/modules.load.recovery 2>/dev/null))
-BOOT_KERNEL_MODULES := $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD)
+BOOT_KERNEL_MODULES := $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD)
 
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
@@ -54,5 +58,5 @@ TW_SCREEN_BLANK_ON_BOOT := true
 TW_INCLUDE_FASTBOOTD := true
 TW_INCLUDE_REPACKTOOLS := true
 
-# FBE decryption is intentionally not enabled until the matching crypto
-# implementation and firmware blobs have been validated on a real device.
+# FBE decryption is intentionally not enabled until matching crypto libraries
+# and the target firmware have been validated on a real device.
