@@ -36,6 +36,12 @@ for token in (
 ):
     require(token in board, f"BoardConfig missing: {token}")
 
+device_mk = read(ROOT / "device/xiaomi/sea/device.mk")
+require("find-copy-subdir-files" in device_mk and "recovery/root" in device_mk,
+        "device.mk must stage recovery/root files into the recovery ramdisk")
+product_mk = read(ROOT / "device/xiaomi/sea/twrp_sea.mk")
+require("device/xiaomi/sea/device.mk" in product_mk, "TWRP product does not inherit device.mk")
+
 workflow = read(ROOT / ".github/workflows/twrp-build.yml")
 require("-b twrp-14.1" in workflow, "Workflow must use TWRP 14.1 for Android 14+ firmware")
 require("vendorbootimage" in workflow, "Workflow must build vendorbootimage")
@@ -61,7 +67,7 @@ require("fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized" in fir
         "Stock first-stage fstab encryption flags differ from expected Android 15 layout")
 
 flags = read(ROOT / "device/xiaomi/sea/recovery/root/system/etc/twrp.flags")
-for token in ("/boot", "/vendor_boot", "/dtbo", "/vbmeta", "/vbmeta_system", "/vbmeta_vendor"):
+for token in ("/boot", "/init_boot", "/vendor_boot", "/dtbo", "/vbmeta", "/vbmeta_system", "/vbmeta_vendor"):
     require(token in flags, f"TWRP flags missing {token}")
 for token in ("/protect_f", "/protect_s", "/nvdata", "/nvcfg", "/nvram", "/persist"):
     require(token in flags, f"TWRP backup flags missing sensitive partition {token}")
