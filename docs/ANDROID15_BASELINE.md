@@ -25,15 +25,30 @@ It references the kernel, DTB, DTBO, kernel headers and module lists from the pr
 
 The product fingerprint is `sea_global-user 15 ... OS2.0.215.0.VHZMIXM`, so this source set represents the Global Android 15 firmware baseline.
 
-## TWRP source branch and vendor_boot build support
+## TWRP source branch and vendor_boot layout
 
-The build uses TWRP `twrp-14.1`, based on Android 14.0.0_r67. Its manifest README documents `vendorbootimage` as the build target for devices whose recovery ramdisk is in vendor_boot.
+The build uses TWRP `twrp-14.1`, based on Android 14.0.0_r67. Its manifest supports the `vendorbootimage` target.
 
-The Android 14 build system explicitly supports:
-- `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT`
-- `BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT`
+The Android 14 build system supports two distinct approaches:
+- `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT`: merges recovery resources into the default vendor ramdisk.
+- `BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT`: adds a separate recovery ramdisk fragment.
 
-Both are set. The latter was missing from the initial skeleton and is necessary for a standalone recovery ramdisk fragment in vendor_boot.
+The upstream sea tree sets the first flag and declares boot header v3. It does not set the second flag. AOSP's vendor-boot documentation says multiple typed ramdisk fragments require header v4. Therefore this project deliberately does **not** enable a separate recovery fragment until the actual stock `vendor_boot.img` is inspected.
+
+## Stock vendor ramdisk preservation (blocking dependency)
+
+The kernel prebuilt repository contains kernel modules and module load lists, but not the complete stock platform vendor ramdisk. Building a new `vendor_boot.img` without preserving the platform ramdisk could break normal Android boot.
+
+The project now requires the exact stock `vendor_boot.img` from the target firmware. `scripts/prepare-stock-vendor-ramdisk.sh`:
+1. Uses AOSP `unpack_bootimg.py` to inspect and unpack the image.
+2. Accepts only a single header-v3 vendor ramdisk in this initial path.
+3. Decompresses and extracts the platform ramdisk.
+4. Removes its kernel modules and module lists so the pinned kernel-6.6 bundle supplies those files consistently.
+5. Requires `first_stage_ramdisk/fstab.mt6781` before marking the directory ready.
+
+The extracted tree is copied into `vendor_ramdisk/` by `device.mk`; TWRP recovery resources are merged by `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT`. The extracted proprietary files are ignored by Git and must not be committed.
+
+If the stock image reports header v4, the script intentionally stops. In that case all stock ramdisk fragments, names, types, board IDs, DTB and vendor bootconfig must be preserved and rebuilt as fragments. Do not flatten a header-v4 image into a single ramdisk.
 
 ## Fstab, A/B and dynamic partitions
 
@@ -58,7 +73,7 @@ A direct file-list comparison found no missing modules: all 159 recovery-list en
 
 ## Recovery file staging
 
-The device-specific fstab, TWRP flags, first-stage fstab and recovery init fragment live under `recovery/root`. `device.mk` now explicitly copies that subtree into `recovery/root` in the output. Without this copy rule, the files could exist in Git but never reach the built ramdisk.
+The device-specific fstab, TWRP flags, first-stage fstab and recovery init fragment live under `recovery/root`. `device.mk` explicitly copies that subtree into the recovery ramdisk. It also copies the extracted stock platform vendor ramdisk to the default vendor ramdisk output. Without both staging rules, the files could exist in Git but never reach the built image.
 
 ## Vendor and encryption audit
 
@@ -68,4 +83,4 @@ The fstab encryption declaration is only a mount-table description. Actual decry
 
 ## Remaining device-side evidence
 
-The repository does not yet contain a live partition dump from the target phone. Before any flashable release, compare the actual device's `getprop`, `/proc/partitions`, `/dev/block/by-name`, `mount`, active slot and stock `vendor_boot.img` layout. Validate by booting the recovery without writing partitions, then test touch, ADB, MTP, data mount, fastbootd and restore.
+The repository does not yet contain the target phone's stock `vendor_boot.img`. Before any image build, inspect that exact file and confirm its header version, ramdisk layout, page size, DTB, bootconfig and partition size. Before any flashable release, compare the actual device's `getprop`, `/proc/partitions`, `/dev/block/by-name`, `mount`, active slot and stock image layout. Validate by booting recovery without writing partitions, then test touch, ADB, MTP, data mount, fastbootd and restore.
