@@ -1,6 +1,23 @@
 DEVICE_PATH := device/xiaomi/sea
 KERNEL_PATH := device/xiaomi/sea-prebuilt
 
+# A/B and dynamic partition topology copied from the Android 15 device tree.
+AB_OTA_UPDATER := true
+AB_OTA_PARTITIONS := \
+    boot \
+    dtbo \
+    system \
+    odm_dlkm \
+    system_dlkm \
+    system_ext \
+    product \
+    vendor \
+    vendor_boot \
+    vendor_dlkm \
+    vbmeta \
+    vbmeta_system \
+    vbmeta_vendor
+
 # Build identity
 TARGET_OTA_ASSERT_DEVICE := sea,ocean
 TARGET_BOOTLOADER_BOARD_NAME := sea
