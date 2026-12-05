@@ -2,26 +2,10 @@
 <manifest>
     <remote name="github" fetch="https://github.com/" />
 
-    <!-- Reference Android device tree; its product file identifies OS2.0.215.0.VHZMIXM. -->
-    <project name="mt6781-sea/android_device_xiaomi_sea"
-             path="device/xiaomi/sea-reference"
-             remote="github"
-             revision="lineage-24.0" />
-
-    <!-- Kernel, DTB, DTBO and vendor-ramdisk modules expected by that tree. -->
+    <!-- This is the only external binary dependency required for the current
+         recovery bring-up: kernel, DTB, DTBO, headers and recovery modules. -->
     <project name="mt6781-sea/android_device_xiaomi_sea-prebuilt"
              path="device/xiaomi/sea-prebuilt"
              remote="github"
              revision="kernel_6.6" />
-
-    <!-- Matching device vendor branch; blobs are audited separately before recovery use. -->
-    <project name="mt6781-sea/android_vendor_xiaomi_sea"
-             path="vendor/xiaomi/sea"
-             remote="github"
-             revision="lineage-24.0" />
-
-    <project name="mt6781-sea/android_hardware_mediatek"
-             path="hardware/mediatek"
-             remote="github"
-             revision="lineage-23.2" />
 </manifest>
