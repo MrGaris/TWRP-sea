@@ -104,6 +104,8 @@ if args.stock_ramdisk:
             "Stock vendor ramdisk directory is empty")
     require(not any(stock.rglob("*.ko")),
             "Stock vendor ramdisk still contains kernel modules; use the pinned prebuilt modules instead")
+    require(not any(p.name.startswith("modules.") for p in stock.rglob("*")),
+            "Stock vendor ramdisk still contains stale modules.* metadata")
     require(not any(p.is_symlink() for p in stock.rglob("*")),
             "Stock vendor ramdisk contains symlinks; the current copy rule needs a symlink-preserving implementation")
     generated_cmdline = stock.parent / "vendor_boot_cmdline.mk"
