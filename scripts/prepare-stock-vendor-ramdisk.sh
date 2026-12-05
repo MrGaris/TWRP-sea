@@ -63,7 +63,7 @@ find "$OUT" -type f -name '*.ko' -delete
 find "$OUT" -type f \( -name 'modules.load*' -o -name 'modules.dep*' -o -name 'modules.alias' -o -name 'modules.softdep' \) -delete
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
-EXPECTED_FSTAB="$SCRIPT_DIR/../device/xiaomi/sea/recovery/root/first_stage_ramdisk/fstab.mt6781"
+EXPECTED_FSTAB="$SCRIPT_DIR/../device/xiaomi/sea/reference/fstab.mt6781"
 if [[ ! -s "$OUT/first_stage_ramdisk/fstab.mt6781" ]]; then
   echo "STOP: expected first_stage_ramdisk/fstab.mt6781 was not found in stock vendor ramdisk." >&2
   echo "Inspect the extracted tree before proceeding; do not build with an incomplete vendor ramdisk." >&2
