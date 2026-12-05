@@ -17,7 +17,7 @@ REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
   exit 2
 }
 
-python3 "$SCRIPT_DIR/audit-tree.py" --prebuilt device/xiaomi/sea-prebuilt --stock-ramdisk device/xiaomi/sea/prebuilt/vendor_ramdisk_stock --stock-dtb device/xiaomi/sea/prebuilt/vendor_boot_stock_dtb.img
+python3 "$SCRIPT_DIR/audit-tree.py" --prebuilt device/xiaomi/sea-prebuilt --stock-ramdisk device/xiaomi/sea/prebuilt/vendor_ramdisk_stock --stock-dtb device/xiaomi/sea/prebuilt/vendor_boot_stock_dtb.img --stock-dtbo-image device/xiaomi/sea/prebuilt/stock_dtbo.img
 
 export ALLOW_MISSING_DEPENDENCIES=true
 source build/envsetup.sh
