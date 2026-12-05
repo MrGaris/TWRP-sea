@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 3 ]]; then
+  echo "Usage: $0 <stock-vendor_boot.img> <unpack_bootimg.py> <output-dir>" >&2
+  exit 2
+fi
+
+IMAGE="$(realpath "$1")"
+UNPACK="$(realpath "$2")"
+OUT="$3"
+
+[[ -s "$IMAGE" ]] || { echo "Stock vendor_boot image is missing or empty." >&2; exit 2; }
+[[ -s "$UNPACK" ]] || { echo "unpack_bootimg.py is missing." >&2; exit 2; }
+command -v python3 >/dev/null
+command -v lz4 >/dev/null
+command -v cpio >/dev/null
+command -v sha256sum >/dev/null
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/unpacked"
+
+python3 "$UNPACK" --boot_img "$IMAGE" --out "$TMP/unpacked" > "$TMP/info.txt"
+cat "$TMP/info.txt"
+
+# This board currently follows the upstream header-v3/single-ramdisk layout.
+# Header v4 has multiple typed fragments and needs a different, fragment-aware
+# BoardConfig; never silently flatten those fragments into one ramdisk.
+if ! grep -q "vendor boot image header version: 3" "$TMP/info.txt"; then
+  echo "STOP: stock vendor_boot is not header v3. Do not use this single-ramdisk preparation path." >&2
+  echo "Keep the extracted report and implement a header-v4 fragment-preserving configuration." >&2
+  exit 3
+fi
+
+RAMDISK="$TMP/unpacked/vendor_ramdisk"
+[[ -s "$RAMDISK" ]] || { echo "unpack_bootimg did not produce vendor_ramdisk." >&2; exit 3; }
+
+# Redmi Note 12S uses an LZ4-compressed vendor ramdisk in this baseline.
+lz4 -t "$RAMDISK" >/dev/null
+lz4 -d -c "$RAMDISK" > "$TMP/vendor_ramdisk.cpio"
+
+rm -rf "$OUT"
+mkdir -p "$OUT"
+(
+  cd "$OUT"
+  cpio -idm --no-absolute-filenames < "$TMP/vendor_ramdisk.cpio"
+)
+
+# The pinned kernel prebuilt supplies the matching 6.6 modules and load lists.
+# Remove stock module payloads so the build system can install the audited set
+# once, without duplicate paths or stale modules from another kernel build.
+find "$OUT" -type f -name '*.ko' -delete
+find "$OUT" -type f \( -name 'modules.load*' -o -name 'modules.dep*' -o -name 'modules.alias' -o -name 'modules.softdep' \) -delete
+
+if [[ ! -s "$OUT/first_stage_ramdisk/fstab.mt6781" ]]; then
+  echo "STOP: expected first_stage_ramdisk/fstab.mt6781 was not found in stock vendor ramdisk." >&2
+  echo "Inspect the extracted tree before proceeding; do not build with an incomplete vendor ramdisk." >&2
+  exit 4
+fi
+
+echo
+echo "Prepared stock vendor ramdisk at: $OUT"
+echo "Stock image SHA-256: $(sha256sum "$IMAGE" | awk '{print $1}')"
+echo "Extracted first-stage fstab: $OUT/first_stage_ramdisk/fstab.mt6781"
+echo "Removed stock .ko/module-list files; the pinned kernel_6.6 bundle will supply them."
+echo "This preserves the stock platform ramdisk files, but still requires a real-device boot test."
