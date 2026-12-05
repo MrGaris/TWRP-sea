@@ -3,13 +3,13 @@
 # /data crypto flags mirror the current lineage-24.0 device fstab.
 # Decryption must still be runtime-tested on stock HyperOS before release.
 
-system          /system          erofs    ro,barrier=1   wait,logical,slotselect
-system_ext      /system_ext      erofs    ro,barrier=1   wait,logical,slotselect
-vendor          /vendor          erofs    ro,barrier=1   wait,logical,slotselect
-product         /product         erofs    ro,barrier=1   wait,logical,slotselect
-vendor_dlkm     /vendor_dlkm     erofs    ro,barrier=1   wait,logical,slotselect
-odm_dlkm        /odm_dlkm        erofs    ro,barrier=1   wait,logical,slotselect
-system_dlkm     /system_dlkm     erofs    ro,barrier=1   wait,logical,slotselect
+system          /system          erofs    ro   wait,logical,slotselect
+system_ext      /system_ext      erofs    ro   wait,logical,slotselect
+vendor          /vendor          erofs    ro   wait,logical,slotselect
+product         /product         erofs    ro   wait,logical,slotselect
+vendor_dlkm     /vendor_dlkm     erofs    ro   wait,logical,slotselect
+odm_dlkm        /odm_dlkm        erofs    ro   wait,logical,slotselect
+system_dlkm     /system_dlkm     erofs    ro   wait,logical,slotselect
 
 /dev/block/by-name/metadata   /metadata   ext4   noatime,nosuid,nodev,discard   wait,check,formattable
 /dev/block/by-name/userdata   /data       f2fs   noatime,nosuid,nodev,discard,noflush_merge,fsync_mode=nobarrier,reserve_root=134217,resgid=1065,inlinecrypt   wait,check,formattable,quota,latemount,resize,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption,fsverity
@@ -22,4 +22,4 @@ system_dlkm     /system_dlkm     erofs    ro,barrier=1   wait,logical,slotselect
 /dev/block/by-name/vbmeta_system /vbmeta_system emmc   defaults   slotselect
 /dev/block/by-name/vbmeta_vendor /vbmeta_vendor emmc   defaults   slotselect
 
-/dev/block/by-name/rescue        /cache         ext4   noatime,nosuid,nodev,discard   wait,check,formattable
+/dev/block/by-name/rescue        /cache         ext4   noatime,nosuid,nodev,noauto_da_alloc,discard   wait,check,formattable
