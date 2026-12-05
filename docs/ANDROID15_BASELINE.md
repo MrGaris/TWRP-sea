@@ -1,51 +1,49 @@
-# Android 15 / HyperOS baseline
+# Android 15 source and compatibility audit
 
-Inspected upstream sources from the Redmi Note 12S development organization:
+## Upstream relationship
 
-- Device tree: https://github.com/mt6781-sea/android_device_xiaomi_sea — branch `lineage-24.0`
-- Vendor: https://github.com/mt6781-sea/android_vendor_xiaomi_sea — branch `lineage-24.0`
-- Kernel/prebuilt bundle: https://github.com/mt6781-sea/android_device_xiaomi_sea-prebuilt — branch `kernel_6.6`
-- Kernel source repository: https://github.com/mt6781-sea/android_kernel_xiaomi_mt6781 — branch `lineage-23.2`
-- MediaTek hardware: https://github.com/mt6781-sea/android_hardware_mediatek — branch `lineage-23.2`
+The device tree `mt6781-sea/android_device_xiaomi_sea` branch `lineage-24.0` directly sets:
 
-## Firmware version represented by this baseline
+- `DEVICE_PATH := device/xiaomi/sea`
+- `KERNEL_PATH := device/xiaomi/sea-prebuilt`
+- `BOARD_BOOT_HEADER_VERSION := 3`
+- `BOARD_KERNEL_PAGESIZE := 4096`
+- `BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864`
+- `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true`
+- `TARGET_RECOVERY_FSTAB := device/xiaomi/sea/rootdir/etc/fstab.mt6781`
 
-As of 2026-12-05, the latest listed Global stable firmware is **OS2.0.215.0.VHZMIXM** (Android 15, September 2026 security patch, released 2026-10-10). The latest listed EEA build is **OS2.0.211.0.VHZEUXM**. Match the device region; do not cross-flash Global and EEA packages just to match the version number. The upstream device tree's product fingerprint identifies the Global 2.0.215 build.
+It references the `kernel`, `dtb.img`, `dtbo.img`, kernel headers and module lists from the prebuilt repository. The prebuilt branch `kernel_6.6` contains all those assets and `vendor_ramdisk/modules.load.recovery`. This is a direct dependency, not a guess based on repository names.
 
-## Evidence from the current device tree
+The same device tree's product fingerprint is `sea_global-user 15 ... OS2.0.215.0.VHZMIXM`. This is the Global Android 15 firmware baseline represented by that branch. The separate kernel-source branch `lineage-23.2` is not used to build this recovery; the workflow consumes the device tree's kernel-6.6 prebuilt bundle.
 
-The `lineage-24.0` device tree's `lineage_sea.mk` declares this build identity:
+## TWRP source branch
 
-`sea_global-user 15 ... OS2.0.215.0.VHZMIXM`
+The build uses `minimal-manifest-twrp/platform_manifest_twrp_aosp` branch `twrp-14.1`, based on Android 14.0.0_r67. Its manifest README documents `vendorbootimage` as the target for devices whose recovery ramdisk lives in vendor_boot. TWRP 12.1 was removed from the workflow because it is the older Android 12.1 base.
 
-Its BoardConfig declares:
-- boot header version 3;
-- 4096-byte kernel page size;
-- 64 MiB vendor_boot partition;
-- 8 MiB dtbo partition;
-- `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true`;
-- prebuilt kernel, DTB and DTBO under `device/xiaomi/sea-prebuilt`;
-- recovery fstab at `rootdir/etc/fstab.mt6781`.
+## Fstab and encryption
 
-This is much stronger evidence than the old 2024 TWRP tree. It points to a vendor_boot-based recovery image, not the old header-v2 / 2048-byte setup.
+The Android 15 source fstab declares:
 
-## Fstab observations
+- Logical `system`, `system_ext`, `vendor`, `product`, `vendor_dlkm`, `odm_dlkm`, and `system_dlkm`.
+- Physical `metadata` as ext4.
+- `userdata` as F2FS with inline encryption, AES-256-XTS / AES-256-CTS, v2 metadata, and key directory `/metadata/vold/metadata_encryption`.
+- Physical `boot`, `vendor_boot`, `dtbo`, `vbmeta`, `vbmeta_system`, `vbmeta_vendor`, and other firmware partitions.
 
-The Android 15 fstab declares:
-- `/data` as F2FS with inline encryption and metadata-encryption key directory `/metadata/vold/metadata_encryption`;
-- `/metadata` as ext4;
-- logical `system`, `system_ext`, `vendor`, `product`, `vendor_dlkm`, `odm_dlkm`, and `system_dlkm`;
-- physical `boot`, `vendor_boot`, `dtbo`, and vbmeta partitions.
+The recovery fstab carries the logical partition and data-encryption declarations. This does **not** prove TWRP can decrypt user data: that also needs compatible userspace crypto, KeyMint/Keymaster and TEE dependencies and a real-device test. The old 2024 TWRP tree targets Android 13-era firmware and contains legacy boot parameters; its crypto flags are not treated as proof of Android 15 compatibility.
 
-The recovery fstab in this repository is deliberately conservative. It is not yet a validated full dynamic-partition or decryption configuration.
+## Vendor audit
 
-## Important version caveats
+The `lineage-24.0` vendor repository contains proprietary Keymaster 4.1 and Gatekeeper service binaries plus TEE support libraries. The inspected vendor tree does not expose a straightforward set of standalone recovery-ready KeyMint libraries. We therefore do not copy its entire proprietary blob set into recovery or claim decryption support. The old tree's TA binaries and Android 13 libraries are also not imported.
 
-- The upstream device tree's build fingerprint is OS2.0.215.0.VHZMIXM. That is the firmware baseline represented by that tree; it is not proof that every device currently runs that exact build.
-- The `kernel_6.6` prebuilt bundle is the device tree's intended kernel/DTB source. The separate kernel-source repository has a different branch history; do not rebuild or replace the prebuilt kernel blindly.
-- Vendor branch `lineage-24.0` is selected to match the device tree. Do not mix it with vendor branch `16.0` without verifying the Android release and blob provenance.
-- Vendor blobs are not all needed in recovery. Only bring in the minimum libraries required for storage/crypto after inspecting the exact blob set and licenses.
+## Recovery boot layout
 
-## Current status
+The device tree moves recovery resources into vendor_boot. TWRP's Android 14.1 manifest supports building `vendorbootimage`. The device BoardConfig sets both:
 
-The initial TWRP board files use the current device-tree boot parameters and vendor_boot placement as a starting point. This is **not a completed build**. The recovery fstab, kernel modules, touch/display support, ADB/MTP, dynamic partitions and FBE decryption must be validated by building and booting on the phone.
+- `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true`
+- `BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT := true`
+
+The second flag is required to include a recovery ramdisk fragment in vendor_boot; it was missing from the initial skeleton.
+
+## Remaining device-side evidence
+
+The repository does not yet contain a live partition dump from the target phone. Before any flashable release, compare the actual device's `getprop`, `/proc/partitions`, `/dev/block/by-name`, `mount`, active slot and stock `vendor_boot.img` layout. Validate by booting the recovery without writing partitions, then test touch, ADB, MTP, data mount, fastbootd and restore.
