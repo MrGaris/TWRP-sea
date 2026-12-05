@@ -1,0 +1,12 @@
+# Redmi Note 12S (sea) — initial recovery fstab baseline.
+# Physical partition names are taken from the Android 15 device-tree fstab.
+# Logical partition mounting and FBE decryption remain unverified.
+
+/dev/block/by-name/metadata /metadata ext4 noatime,nosuid,nodev,discard wait
+/dev/block/by-name/userdata /data f2fs noatime,nosuid,nodev,discard wait
+/dev/block/by-name/boot /boot emmc defaults
+/dev/block/by-name/vendor_boot /vendor_boot emmc defaults
+/dev/block/by-name/dtbo /dtbo emmc defaults
+/dev/block/by-name/vbmeta /vbmeta emmc defaults
+/dev/block/by-name/vbmeta_system /vbmeta_system emmc defaults
+/dev/block/by-name/vbmeta_vendor /vbmeta_vendor emmc defaults
