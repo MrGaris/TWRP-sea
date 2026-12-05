@@ -1,0 +1,9 @@
+out/
+.repo/
+*.img
+*.zip
+*.tar
+*.bin
+*.elf
+*.map
+*.log
